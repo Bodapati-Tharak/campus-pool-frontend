@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B4F2E"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="20" fill="url(#g)"/>
+  <circle cx="330" cy="50" r="70" fill="#ECFDF5" fill-opacity="0.16"/>
+  <circle cx="65" cy="220" r="55" fill="#ECFDF5" fill-opacity="0.12"/>
+  <rect x="28" y="34" width="96" height="96" rx="24" fill="#ECFDF5"/>
+  <text x="76" y="96" font-size="52" text-anchor="middle" font-family="sans-serif">☕</text>
+  <text x="148" y="76" fill="#FFFFFF" font-size="24" font-weight="800" font-family="Inter, sans-serif" letter-spacing="0.5">MASALA CHAI</text>
+  <text x="148" y="106" fill="#ECFDF5" font-size="16" font-weight="600" font-family="Inter, sans-serif">Hot Flask</text>
+  <rect x="28" y="172" width="178" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="46" y="195" fill="#FFFFFF" font-size="13" font-weight="700" font-family="Inter, sans-serif">CAMPUS POOL PARTNER</text>
+</svg>

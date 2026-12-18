@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #0B4F2E;
+  --color-forest-dark: #073820;
+  --color-mint: #DFF3E6;
+  --color-mint-soft: #ECF8F0;
+  --color-emerald-accent: #16A34A;
+  --color-cream: #F7F9F7;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F7F9F7;
+  color: #11241A;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}

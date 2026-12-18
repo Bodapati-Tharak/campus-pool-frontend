@@ -1,0 +1,147 @@
+import axios from 'axios';
+import type {
+  AIAssistantResponse,
+  AdminOverview,
+  AffordableFoodItem,
+  AuthResponse,
+  Campus,
+  Delivery,
+  Notification,
+  OTPInfo,
+  OTPVerifyResponse,
+  Order,
+  PaymentOut,
+  Pool,
+  PoolDetail,
+  PoolPrediction,
+  PoolRecommendation,
+  Restaurant,
+  RestaurantDetail,
+  SavingsDashboard,
+  Student,
+} from '../types';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
+export const apiClient = axios.create({
+  baseURL: API_BASE,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('campus_pool_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export function extractErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg;
+    return err.message || 'Request failed';
+  }
+  if (err instanceof Error) return err.message;
+  return 'Something went wrong';
+}
+
+export const api = {
+  // Campuses & Auth
+  getCampuses: () => apiClient.get<Campus[]>('/campuses').then((r) => r.data),
+  register: (payload: {
+    full_name: string;
+    email: string;
+    phone: string;
+    password: string;
+    campus_id: number;
+    hostel_id?: number | null;
+    room_number?: string;
+    upi_id?: string;
+  }) => apiClient.post<AuthResponse>('/auth/register', payload).then((r) => r.data),
+  login: (payload: { email: string; password: string }) =>
+    apiClient.post<AuthResponse>('/auth/login', payload).then((r) => r.data),
+  getMe: () => apiClient.get<Student>('/students/me').then((r) => r.data),
+  updateMe: (payload: Partial<Student>) =>
+    apiClient.put<Student>('/students/me', payload).then((r) => r.data),
+  getNotifications: () =>
+    apiClient.get<Notification[]>('/students/me/notifications').then((r) => r.data),
+  markNotificationRead: (id: number) =>
+    apiClient.post<Notification>(`/students/me/notifications/${id}/read`).then((r) => r.data),
+
+  // Restaurants & Menus
+  getRestaurants: (params?: { search?: string; veg_only?: boolean; max_distance_km?: number; campus_id?: number }) =>
+    apiClient.get<Restaurant[]>('/restaurants', { params }).then((r) => r.data),
+  getRestaurantDetail: (id: number, campus_id?: number) =>
+    apiClient.get<RestaurantDetail>(`/restaurants/${id}`, { params: { campus_id } }).then((r) => r.data),
+  searchMenu: (params?: { q?: string; category?: string; veg_only?: boolean; max_price?: number }) =>
+    apiClient.get('/menu/search', { params }).then((r) => r.data),
+
+  // Pools
+  getPools: (params?: { campus_id?: number; restaurant_id?: number; status?: string; mine?: boolean; code?: string }) =>
+    apiClient.get<Pool[]>('/pools', { params }).then((r) => r.data),
+  getPoolByCode: (code: string) =>
+    apiClient.get<PoolDetail>(`/pools/by-code/${encodeURIComponent(code)}`).then((r) => r.data),
+  getPoolDetail: (id: number) =>
+    apiClient.get<PoolDetail>(`/pools/${id}`).then((r) => r.data),
+  createPool: (payload: {
+    restaurant_id: number;
+    title?: string;
+    hostel_id?: number | null;
+    pickup_point?: string;
+    min_participants?: number;
+    max_capacity?: number;
+    window_minutes?: number;
+  }) => apiClient.post<PoolDetail>('/pools', payload).then((r) => r.data),
+  joinPool: (id: number) =>
+    apiClient.post<PoolDetail>(`/pools/${id}/join`).then((r) => r.data),
+  leavePool: (id: number) =>
+    apiClient.post<{ message: string; pool_status: string; remaining_participants: number }>(`/pools/${id}/leave`).then((r) => r.data),
+  dispatchPool: (id: number) =>
+    apiClient.post<PoolDetail>(`/pools/${id}/dispatch`).then((r) => r.data),
+
+  // Cart, Orders & Savings
+  getOrders: () => apiClient.get<Order[]>('/orders').then((r) => r.data),
+  getOrderDetail: (id: number) => apiClient.get<Order>(`/orders/${id}`).then((r) => r.data),
+  getMyPoolCart: (poolId: number) =>
+    apiClient.get<Order>(`/pools/${poolId}/my-cart`).then((r) => r.data),
+  addCartItem: (poolId: number, payload: { menu_item_id: number; quantity: number; special_instructions?: string }) =>
+    apiClient.post<Order>(`/pools/${poolId}/my-cart/items`, payload).then((r) => r.data),
+  updateCartItem: (orderId: number, orderItemId: number, payload: { quantity: number; special_instructions?: string }) =>
+    apiClient.patch<Order>(`/orders/${orderId}/items/${orderItemId}`, payload).then((r) => r.data),
+  getSavingsDashboard: () =>
+    apiClient.get<SavingsDashboard>('/dashboard/savings').then((r) => r.data),
+
+  // Payments, Delivery & OTP
+  payOrder: (payload: { order_id: number; upi_id: string; simulate_failure?: boolean }) =>
+    apiClient.post<PaymentOut>('/payments', payload).then((r) => r.data),
+  getMyPayments: () => apiClient.get<PaymentOut[]>('/payments/my').then((r) => r.data),
+  getPoolDelivery: (poolId: number) =>
+    apiClient.get<Delivery>(`/deliveries/pool/${poolId}`).then((r) => r.data),
+  advanceDelivery: (poolId: number, payload?: { target_stage?: number; note?: string }) =>
+    apiClient.post<Delivery>(`/deliveries/pool/${poolId}/advance`, payload || {}).then((r) => r.data),
+  getMyOrderOTP: (orderId: number) =>
+    apiClient.get<OTPInfo>(`/pickup/otp/${orderId}`).then((r) => r.data),
+  verifyPickupOTP: (payload: { order_id: number; otp_code: string }) =>
+    apiClient.post<OTPVerifyResponse>('/pickup/verify', payload).then((r) => r.data),
+
+  // AI
+  getPoolRecommendations: (params?: { restaurant_id?: number; tags?: string }) =>
+    apiClient.get<PoolRecommendation[]>('/ai/recommendations/pools', { params }).then((r) => r.data),
+  getAffordableFood: (params?: { budget?: number; veg_only?: boolean }) =>
+    apiClient.get<AffordableFoodItem[]>('/ai/recommendations/food', { params }).then((r) => r.data),
+  predictPool: (poolId: number) =>
+    apiClient.get<PoolPrediction>(`/ai/predict/${poolId}`).then((r) => r.data),
+  askAssistant: (payload: { question: string; budget?: number }) =>
+    apiClient.post<AIAssistantResponse>('/ai/assistant', payload).then((r) => r.data),
+
+  // Admin
+  getAdminOverview: () =>
+    apiClient.get<AdminOverview>('/admin/overview').then((r) => r.data),
+  adminAdvanceDelivery: (poolId: number, payload?: { target_stage?: number; note?: string }) =>
+    apiClient.post<Delivery>(`/admin/pools/${poolId}/advance-delivery`, payload || {}).then((r) => r.data),
+  adminResetDemo: () => apiClient.post('/admin/reset-demo').then((r) => r.data),
+};
