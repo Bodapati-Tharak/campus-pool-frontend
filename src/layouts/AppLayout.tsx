@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
   Bot,
+  Building2,
   Compass,
   LayoutDashboard,
   MapPin,
@@ -43,6 +44,7 @@ export function AppLayout() {
 
   const navItems = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/universities', label: 'Universities', icon: Building2 },
     { to: '/restaurants', label: 'Restaurants', icon: Store },
     { to: '/food-menu', label: 'Menu', icon: Compass },
     { to: '/pools', label: 'Pools', icon: Users },
@@ -117,12 +119,21 @@ export function AppLayout() {
                     <span className="font-display font-bold text-sm text-[#0B4F2E]">
                       Notifications
                     </span>
-                    <button
-                      onClick={() => setShowNotifs(false)}
-                      className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
-                    >
-                      Close
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/notifications"
+                        onClick={() => setShowNotifs(false)}
+                        className="text-xs font-bold text-[#16A34A] hover:underline"
+                      >
+                        View all
+                      </Link>
+                      <button
+                        onClick={() => setShowNotifs(false)}
+                        className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
                     {notifications.length === 0 ? (

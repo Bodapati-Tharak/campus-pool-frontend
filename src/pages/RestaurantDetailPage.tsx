@@ -88,6 +88,25 @@ export function RestaurantDetailPage() {
     }
   };
 
+  const handleAddToSoloCart = async (item: MenuItem) => {
+    setError('');
+    setToast('');
+    setAddingItemId(item.id);
+    try {
+      const soloOrder = await api.addSoloCartItem({
+        restaurant_id: restaurantId,
+        menu_item_id: item.id,
+        quantity: 1,
+      });
+      setToast(`Added "${item.name}" to your individual order cart!`);
+      navigate(`/checkout/${soloOrder.id}`);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setAddingItemId(null);
+    }
+  };
+
   const handleCreateNewPool = async () => {
     try {
       const created = await api.createPool({
@@ -312,15 +331,26 @@ export function RestaurantDetailPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={addingItemId === item.id}
-              onClick={() => handleAddToPoolCart(item)}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2.5 text-xs font-bold text-white hover:bg-[#073820] disabled:opacity-60 transition-colors cursor-pointer"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              {addingItemId === item.id ? 'Adding...' : 'Add'}
-            </button>
+            <div className="shrink-0 flex flex-col gap-1.5">
+              <button
+                type="button"
+                disabled={addingItemId === item.id}
+                onClick={() => handleAddToPoolCart(item)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#073820] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" />
+                {addingItemId === item.id ? 'Adding...' : 'Order in Pool'}
+              </button>
+              <button
+                type="button"
+                disabled={addingItemId === item.id}
+                onClick={() => handleAddToSoloCart(item)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0B4F2E] bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#0B4F2E] hover:bg-[#ECF8F0] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <ShoppingBag className="w-3 h-3" />
+                Order Solo
+              </button>
+            </div>
           </div>
         ))}
       </div>

@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: campus-pool-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: INTEGRATION_MODE
+        value: hackathon_demo
+      - key: DATABASE_URL
+        sync: false # Set to Neon PostgreSQL connection string (postgresql+psycopg://...)
+      - key: CORS_ORIGINS
+        value: https://bodapati-tharak.github.io,http://localhost:5173,http://127.0.0.1:5173
+      - key: AI_PROVIDER
+        value: auto
+      - key: AI_API_KEY
+        sync: false # Optional free Groq/Gemini/OpenRouter key

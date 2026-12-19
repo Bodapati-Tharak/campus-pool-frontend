@@ -80,10 +80,11 @@ export function PickupOTPPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-7 space-y-6">
       <Link
-        to={`/delivery/${order.pool_id}`}
+        to={order.pool_id ? `/delivery/${order.pool_id}` : `/order-confirmation/${order.id}`}
         className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0B4F2E] hover:underline"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Delivery Tracker
+        <ArrowLeft className="w-4 h-4" />{' '}
+        {order.pool_id ? 'Back to Delivery Tracker' : 'Back to Order Confirmation'}
       </Link>
 
       {/* Pickup Location Card */}
@@ -91,7 +92,7 @@ export function PickupOTPPage() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#16A34A]">
-              Pool {order.pool_code} • {order.restaurant_name}
+              {order.pool_code ? `Pool ${order.pool_code}` : 'Solo Order'} • {order.restaurant_name}
             </span>
             <h1 className="font-display text-2xl font-extrabold text-[#0B4F2E] mt-1">
               Campus Pickup & 6-Digit OTP Verification

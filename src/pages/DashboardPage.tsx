@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CountdownBadge } from '../components/CountdownBadge';
 import { PoolCard } from '../components/PoolCard';
+import { PoolSuggestionBanner } from '../components/PoolSuggestionBanner';
 import { useUserContext } from '../context/UserContext';
 import { useLiveOrdering } from '../hooks/useLiveOrdering';
 import { api, extractErrorMessage, resolveAssetUrl } from '../services/api';
@@ -32,6 +33,7 @@ import type {
   AffordableFoodItem,
   Order,
   PoolRecommendation,
+  PoolSuggestion,
   Restaurant,
   SavingsDashboard,
 } from '../types';
@@ -44,6 +46,7 @@ export function DashboardPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [foodRecs, setFoodRecs] = useState<AffordableFoodItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [suggestions, setSuggestions] = useState<PoolSuggestion[]>([]);
   const [savings, setSavings] = useState<SavingsDashboard | null>(null);
   const [inviteCode, setInviteCode] = useState('');
   const [codeError, setCodeError] = useState('');
@@ -56,18 +59,20 @@ export function DashboardPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [recData, restData, foodData, orderData, savData] = await Promise.all([
+      const [recData, restData, foodData, orderData, savData, suggData] = await Promise.all([
         api.getPoolRecommendations(),
         api.getRestaurants({ campus_id: student?.campus_id }),
         api.getAffordableFood({ budget: 150 }),
         api.getOrders(),
         api.getSavingsDashboard(),
+        api.getPoolSuggestions(),
       ]);
       setRecs(recData);
       setRestaurants(restData);
       setFoodRecs(foodData);
       setOrders(orderData);
       setSavings(savData);
+      setSuggestions(suggData);
     } catch {
       // ignore transient errors
     } finally {
@@ -172,10 +177,13 @@ export function DashboardPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3E8] px-3 py-1 text-xs font-bold text-[#C2410C]">
                 Proposed Swiggy Feature • Hackathon Demo Mode
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#DFF3E6]">
+              <Link
+                to="/universities"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-xs font-semibold text-[#DFF3E6] transition-colors"
+              >
                 <MapPin className="w-3.5 h-3.5" />
-                {student?.campus_name || 'Greenfield Institute of Technology'}
-              </span>
+                {student?.university_name || student?.campus_name || 'Shiv Nadar University Chennai'}
+              </Link>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/40 border border-white/20 px-3 py-1 text-xs font-bold text-white">
                 <Wifi className="w-3.5 h-3.5" />
                 {connectionMode === 'websocket' ? 'LIVE • WebSocket' : 'LIVE • Auto-Sync'}
@@ -273,6 +281,22 @@ export function DashboardPage() {
       {liveError && !summary && (
         <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900">
           <span className="font-bold">Backend API not connected:</span> Campus Pool requires the FastAPI backend for live multi-user pool counts, cart isolation, and simulated checkout. Set <code className="font-mono bg-amber-100 px-1 rounded">VITE_API_BASE_URL</code> in deployment settings or run the backend locally at <code className="font-mono bg-amber-100 px-1 rounded">http://127.0.0.1:8000</code>.
+        </div>
+      )}
+
+      {/* Workflow A: Active Automatic Post-Order Pool Suggestions */}
+      {suggestions.length > 0 && (
+        <div className="space-y-3">
+          {suggestions.map((s) => (
+            <PoolSuggestionBanner
+              key={s.id}
+              suggestion={s}
+              onResolved={() => {
+                setSuggestions((prev) => prev.filter((item) => item.id !== s.id));
+                loadData();
+              }}
+            />
+          ))}
         </div>
       )}
 
@@ -557,12 +581,14 @@ export function DashboardPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              to={`/delivery/${readyForPickup[0].pool_id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-[#0B4F2E] hover:bg-white"
-            >
-              <Truck className="w-3.5 h-3.5" /> Track
-            </Link>
+            {readyForPickup[0].pool_id && (
+              <Link
+                to={`/delivery/${readyForPickup[0].pool_id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-[#0B4F2E] hover:bg-white"
+              >
+                <Truck className="w-3.5 h-3.5" /> Track
+              </Link>
+            )}
             <Link
               to={`/pickup/${readyForPickup[0].id}`}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#073820]"
@@ -822,7 +848,7 @@ export function DashboardPage() {
                     </Link>
                   ) : (
                     <Link
-                      to={`/pools/${o.pool_id}`}
+                      to={o.pool_id ? `/pools/${o.pool_id}` : `/order-confirmation/${o.id}`}
                       className="rounded-xl border border-[#DCE8DF] px-3 py-2 text-xs font-bold text-[#0B4F2E]"
                     >
                       Details

@@ -93,7 +93,7 @@ export function ProfilePage() {
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Campus</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">University & Campus</label>
             <select
               value={campusId}
               onChange={(e) => {
@@ -106,7 +106,7 @@ export function ProfilePage() {
             >
               {campuses.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {c.university_name ? `${c.university_name} — ${c.name}` : c.name}
                 </option>
               ))}
             </select>

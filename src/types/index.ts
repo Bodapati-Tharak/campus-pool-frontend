@@ -8,6 +8,8 @@ export interface Hostel {
 
 export interface Campus {
   id: number;
+  university_id?: number | null;
+  university_name?: string | null;
   name: string;
   short_code: string;
   city: string;
@@ -16,7 +18,24 @@ export interface Campus {
   pickup_point_lat: number;
   pickup_point_lng: number;
   pickup_instructions: string;
+  is_demo?: boolean;
+  active_pools_count?: number;
+  participating_students_count?: number;
   hostels: Hostel[];
+}
+
+export interface University {
+  id: number;
+  name: string;
+  short_code: string;
+  city: string;
+  state: string;
+  location: string;
+  description: string;
+  is_demo: boolean;
+  active_pools_count: number;
+  participating_students_count: number;
+  campuses: Campus[];
 }
 
 export interface Student {
@@ -25,6 +44,8 @@ export interface Student {
   guest_id?: string | null;
   full_name: string;
   role: string;
+  university_id?: number | null;
+  university_name?: string | null;
   campus_id: number;
   hostel_id: number | null;
   room_number: string | null;
@@ -196,9 +217,40 @@ export interface PaymentSummary {
   paid_at: string;
 }
 
+export interface PoolSuggestion {
+  id: number;
+  order_id: number;
+  student_id: number;
+  university_id?: number | null;
+  university_name?: string | null;
+  campus_id: number;
+  campus_name: string;
+  restaurant_id: number;
+  restaurant_name: string;
+  restaurant_image: string;
+  target_pool_id: number | null;
+  target_pool_code: string | null;
+  compatible_count: number;
+  solo_delivery_fee: number;
+  estimated_shared_fee: number;
+  estimated_savings: number;
+  seconds_remaining: number;
+  expires_at: string;
+  status: 'pending' | 'accepted' | 'declined' | 'expired' | string;
+  message: string;
+  created_at: string;
+}
+
+export interface PoolSuggestionActionResponse {
+  suggestion: PoolSuggestion;
+  pool: PoolDetail | null;
+  order: Order;
+  message: string;
+}
+
 export interface OTPInfo {
   id: number;
-  pool_id: number;
+  pool_id: number | null;
   order_id: number;
   otp_code: string;
   is_verified: boolean;
@@ -209,10 +261,14 @@ export interface OTPInfo {
 
 export interface Order {
   id: number;
-  pool_id: number;
-  pool_code: string;
-  pool_title: string;
-  pool_status: string;
+  pool_id: number | null;
+  pool_code: string | null;
+  pool_title: string | null;
+  pool_status: string | null;
+  order_source?: 'solo' | 'pool' | string;
+  campus_id?: number | null;
+  campus_name?: string | null;
+  university_name?: string | null;
   student_id: number;
   restaurant_id: number;
   restaurant_name: string;
@@ -225,6 +281,7 @@ export interface Order {
   my_otp: OTPInfo | null;
   delivery_stage: number | null;
   delivery_stage_label: string | null;
+  pending_suggestion?: PoolSuggestion | null;
   created_at: string;
   updated_at: string;
 }
@@ -232,7 +289,7 @@ export interface Order {
 export interface PaymentOut extends PaymentSummary {
   order_id: number;
   student_id: number;
-  pool_id: number;
+  pool_id: number | null;
   otp_generated: string | null;
 }
 

@@ -45,14 +45,31 @@ export function CheckoutPage() {
     setError('');
     setBusy(true);
     try {
-      const res = await api.payOrder({
-        order_id: order.id,
-        upi_id: upiId,
-        simulate_failure: simulateFailure,
-      });
-      setPaymentResult(res);
-      const refreshed = await api.getOrderDetail(order.id);
-      setOrder(refreshed);
+      if (order.pool_id === null) {
+        const updated = await api.checkoutSoloOrder(order.id, {
+          upi_id: upiId,
+          simulate_failure: simulateFailure,
+        });
+        setOrder(updated);
+        if (updated.payment) {
+          setPaymentResult({
+            ...updated.payment,
+            order_id: updated.id,
+            student_id: updated.student_id,
+            pool_id: updated.pool_id,
+            otp_generated: updated.my_otp?.otp_code || null,
+          });
+        }
+      } else {
+        const res = await api.payOrder({
+          order_id: order.id,
+          upi_id: upiId,
+          simulate_failure: simulateFailure,
+        });
+        setPaymentResult(res);
+        const refreshed = await api.getOrderDetail(order.id);
+        setOrder(refreshed);
+      }
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -84,10 +101,11 @@ export function CheckoutPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-7 space-y-6">
       <Link
-        to={`/pools/${order.pool_id}`}
+        to={order.pool_id ? `/pools/${order.pool_id}` : `/restaurants/${order.restaurant_id}`}
         className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0B4F2E] hover:underline"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Pool {order.pool_code}
+        <ArrowLeft className="w-4 h-4" />{' '}
+        {order.pool_id ? `Back to Pool ${order.pool_code}` : `Back to ${order.restaurant_name}`}
       </Link>
 
       <div className="grid lg:grid-cols-12 gap-6">
@@ -168,7 +186,9 @@ export function CheckoutPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate(`/delivery/${order.pool_id}`)}
+                    onClick={() =>
+                      navigate(order.pool_id ? `/delivery/${order.pool_id}` : `/order-confirmation/${order.id}`)
+                    }
                     className="rounded-xl border border-[#DCE8DF] py-3 px-4 text-sm font-bold text-[#0B4F2E] hover:bg-[#ECF8F0] cursor-pointer"
                   >
                     Track Delivery
@@ -232,7 +252,7 @@ export function CheckoutPage() {
                   <CreditCard className="w-4 h-4" />
                   {busy
                     ? 'Processing Simulated UPI...'
-                    : `Pay ₹${order.bill.pool_total.toFixed(2)} (Simulated UPI)`}
+                    : `Pay ₹${(order.pool_id ? order.bill.pool_total : order.bill.solo_total).toFixed(2)} (Simulated UPI)`}
                 </button>
               </form>
             )}

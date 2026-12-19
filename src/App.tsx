@@ -7,6 +7,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeliveryTrackingPage } from './pages/DeliveryTrackingPage';
 import { FoodMenuPage } from './pages/FoodMenuPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { PersonalCartPage } from './pages/PersonalCartPage';
@@ -20,6 +21,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { RestaurantDetailPage } from './pages/RestaurantDetailPage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 import { SavingsPage } from './pages/SavingsPage';
+import { UniversitiesPage } from './pages/UniversitiesPage';
 
 export function App() {
   return (
@@ -29,6 +31,8 @@ export function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/universities" element={<UniversitiesPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/restaurants" element={<RestaurantsPage />} />
             <Route path="/restaurants/:id" element={<RestaurantDetailPage />} />
             <Route path="/food-menu" element={<FoodMenuPage />} />

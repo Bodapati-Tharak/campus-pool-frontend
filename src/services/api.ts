@@ -15,10 +15,13 @@ import type {
   PoolDetail,
   PoolPrediction,
   PoolRecommendation,
+  PoolSuggestion,
+  PoolSuggestionActionResponse,
   Restaurant,
   RestaurantDetail,
   SavingsDashboard,
   Student,
+  University,
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
@@ -111,7 +114,10 @@ export function extractErrorMessage(err: unknown): string {
 }
 
 export const api = {
-  // Campuses, Anonymous Browser Session & Live Counts
+  // Universities, Campuses, Anonymous Browser Session & Live Counts
+  getUniversities: () => apiClient.get<University[]>('/universities').then((r) => r.data),
+  getUniversityDetail: (id: number) =>
+    apiClient.get<University>(`/universities/${id}`).then((r) => r.data),
   getCampuses: () => apiClient.get<Campus[]>('/campuses').then((r) => r.data),
   initSession: (displayName?: string) =>
     apiClient
@@ -123,9 +129,11 @@ export const api = {
   updateMe: (payload: Partial<Student>) =>
     apiClient.put<Student>('/students/me', payload).then((r) => r.data),
   getNotifications: () =>
-    apiClient.get<Notification[]>('/students/me/notifications').then((r) => r.data),
+    apiClient.get<Notification[]>('/notifications').then((r) => r.data),
   markNotificationRead: (id: number) =>
-    apiClient.post<Notification>(`/students/me/notifications/${id}/read`).then((r) => r.data),
+    apiClient.post<Notification>(`/notifications/${id}/read`).then((r) => r.data),
+  markAllNotificationsRead: () =>
+    apiClient.post<{ message: string }>('/notifications/read-all').then((r) => r.data),
 
   // Restaurants & Menus
   getRestaurants: (params?: {
@@ -165,9 +173,27 @@ export const api = {
   dispatchPool: (id: number) =>
     apiClient.post<PoolDetail>(`/pools/${id}/dispatch`).then((r) => r.data),
 
-  // Cart, Orders & Savings
+  // Cart, Orders, Workflow A Solo Suggestions & Savings
   getOrders: () => apiClient.get<Order[]>('/orders').then((r) => r.data),
   getOrderDetail: (id: number) => apiClient.get<Order>(`/orders/${id}`).then((r) => r.data),
+  addSoloCartItem: (payload: {
+    restaurant_id: number;
+    menu_item_id: number;
+    quantity: number;
+    special_instructions?: string;
+  }) => apiClient.post<Order>('/orders/solo/items', payload).then((r) => r.data),
+  checkoutSoloOrder: (orderId: number, payload: { upi_id: string; simulate_failure?: boolean }) =>
+    apiClient.post<Order>(`/orders/${orderId}/checkout-solo`, payload).then((r) => r.data),
+  getPoolSuggestions: () =>
+    apiClient.get<PoolSuggestion[]>('/pool-suggestions').then((r) => r.data),
+  acceptPoolSuggestion: (suggestionId: number) =>
+    apiClient
+      .post<PoolSuggestionActionResponse>(`/pool-suggestions/${suggestionId}/accept`)
+      .then((r) => r.data),
+  declinePoolSuggestion: (suggestionId: number) =>
+    apiClient
+      .post<PoolSuggestionActionResponse>(`/pool-suggestions/${suggestionId}/decline`)
+      .then((r) => r.data),
   cancelOrder: (orderId: number) =>
     apiClient.post<Order>(`/orders/${orderId}/cancel`).then((r) => r.data),
   getMyPoolCart: (poolId: number) =>

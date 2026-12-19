@@ -153,15 +153,15 @@ export function OrdersPage() {
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
-                  to={`/pools/${o.pool_id}`}
+                  to={o.pool_id ? `/pools/${o.pool_id}` : `/order-confirmation/${o.id}`}
                   className="rounded-xl border border-[#DCE8DF] px-3.5 py-2 text-xs font-bold text-[#0B4F2E] hover:bg-[#ECF8F0]"
                 >
-                  Open Pool
+                  {o.pool_id ? 'Open Pool' : 'View Order'}
                 </Link>
 
                 {(o.status === 'placed' || o.status === 'cart') && (
                   <>
-                    {o.status === 'placed' && (
+                    {(o.status === 'placed' || o.items.length > 0) && (
                       <Link
                         to={`/checkout/${o.id}`}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-white"
@@ -183,12 +183,21 @@ export function OrdersPage() {
 
                 {o.status === 'paid' && (
                   <>
-                    <Link
-                      to={`/delivery/${o.pool_id}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-[#0B4F2E]"
-                    >
-                      <Truck className="w-3.5 h-3.5" /> Track
-                    </Link>
+                    {o.pool_id ? (
+                      <Link
+                        to={`/delivery/${o.pool_id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-[#0B4F2E]"
+                      >
+                        <Truck className="w-3.5 h-3.5" /> Track
+                      </Link>
+                    ) : o.pending_suggestion ? (
+                      <Link
+                        to={`/order-confirmation/${o.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFF3E8] border border-[#FCD9B6] px-3.5 py-2 text-xs font-bold text-[#C2410C]"
+                      >
+                        Pool Match Available!
+                      </Link>
+                    ) : null}
                     <Link
                       to={`/pickup/${o.id}`}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#16A34A] px-3.5 py-2 text-xs font-bold text-white"
