@@ -1,22 +1,40 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, KeyRound, Receipt, Truck } from 'lucide-react';
-import { api, extractErrorMessage } from '../services/api';
+import { CreditCard, KeyRound, Receipt, Truck, XCircle } from 'lucide-react';
+import { api, extractErrorMessage, resolveAssetUrl } from '../services/api';
 import type { Order } from '../types';
 
 export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<'all' | 'paid' | 'unpaid' | 'collected' | 'cancelled'>('all');
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const loadOrders = () => {
     api
       .getOrders()
       .then(setOrders)
       .catch((err) => setError(extractErrorMessage(err)))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadOrders();
   }, []);
+
+  const handleCancelOrder = async (orderId: number) => {
+    setBusyId(orderId);
+    setError('');
+    try {
+      await api.cancelOrder(orderId);
+      loadOrders();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const filtered = orders.filter((o) => {
     if (filter === 'paid') return o.status === 'paid';
@@ -93,7 +111,7 @@ export function OrdersPage() {
             >
               <div className="flex items-start gap-4">
                 <img
-                  src={o.restaurant_image}
+                  src={resolveAssetUrl(o.restaurant_image)}
                   alt={o.restaurant_name}
                   className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E6EFE8]"
                 />
@@ -141,13 +159,26 @@ export function OrdersPage() {
                   Open Pool
                 </Link>
 
-                {o.status === 'placed' && (
-                  <Link
-                    to={`/checkout/${o.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-white"
-                  >
-                    <CreditCard className="w-3.5 h-3.5" /> Pay Now
-                  </Link>
+                {(o.status === 'placed' || o.status === 'cart') && (
+                  <>
+                    {o.status === 'placed' && (
+                      <Link
+                        to={`/checkout/${o.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F2E] px-3.5 py-2 text-xs font-bold text-white"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" /> Pay Now
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyId === o.id}
+                      onClick={() => handleCancelOrder(o.id)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      {busyId === o.id ? 'Cancelling...' : 'Cancel'}
+                    </button>
+                  </>
                 )}
 
                 {o.status === 'paid' && (

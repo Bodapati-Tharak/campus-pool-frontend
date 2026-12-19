@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Copy, Search, Share2 } from 'lucide-react';
-import { api, extractErrorMessage } from '../services/api';
+import { api, buildAppUrl, extractErrorMessage } from '../services/api';
 import type { Pool } from '../types';
 
 export function PoolInvitePage() {
@@ -28,7 +28,7 @@ export function PoolInvitePage() {
   };
 
   const copyLink = (p: Pool) => {
-    const msg = `Join my Campus Pool ${p.code} (${p.restaurant_name}): ${window.location.origin}/pools/${p.id}`;
+    const msg = `Join my Campus Pool ${p.code} (${p.restaurant_name}): ${buildAppUrl(`/pools/${p.id}`)}`;
     navigator.clipboard?.writeText(msg).catch(() => {});
     setCopiedId(p.id);
     setTimeout(() => setCopiedId(null), 2000);

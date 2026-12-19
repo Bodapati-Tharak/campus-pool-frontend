@@ -3,9 +3,9 @@ import type {
   AIAssistantResponse,
   AdminOverview,
   AffordableFoodItem,
-  AuthResponse,
   Campus,
   Delivery,
+  LiveOrderingSummary,
   Notification,
   OTPInfo,
   OTPVerifyResponse,
@@ -21,7 +21,56 @@ import type {
   Student,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const BASE_URL = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+
+export const SESSION_ID_STORAGE_KEY = 'campus_pool_session_id';
+export const SESSION_STUDENT_STORAGE_KEY = 'campus_pool_session_state';
+
+export function resolveAssetUrl(path: string | undefined | null): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:')) {
+    return path;
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${BASE_URL}${cleanPath}`;
+}
+
+export function buildAppUrl(routePath: string): string {
+  const cleanRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  return `${window.location.origin}${BASE_URL}${cleanRoute}`;
+}
+
+function generateUniqueSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `sess_${crypto.randomUUID().replace(/-/g, '')}`;
+  }
+  const rand = Math.random().toString(36).slice(2, 12);
+  const ts = Date.now().toString(36);
+  return `sess_${ts}${rand}`;
+}
+
+export function getOrCreateSessionId(): string {
+  const existing =
+    localStorage.getItem(SESSION_ID_STORAGE_KEY) ||
+    localStorage.getItem('campus_pool_guest_id');
+  if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) {
+    localStorage.setItem(SESSION_ID_STORAGE_KEY, existing);
+    return existing;
+  }
+  const created = generateUniqueSessionId();
+  localStorage.setItem(SESSION_ID_STORAGE_KEY, created);
+  return created;
+}
+
+export function getLiveWebSocketUrl(): string {
+  if (/^https?:\/\//i.test(API_BASE)) {
+    const wsBase = API_BASE.replace(/^http/i, 'ws');
+    return `${wsBase}/ws/live`;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${API_BASE}/ws/live`;
+}
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -31,18 +80,30 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('campus_pool_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  const sessionId = getOrCreateSessionId();
+  config.headers['X-Session-ID'] = sessionId;
   return config;
 });
 
 export function extractErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const detail = err.response?.data?.detail;
-    if (typeof detail === 'string') return detail;
-    if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg;
+    if (typeof detail === 'string' && detail.trim()) return detail;
+    if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
+
+    const status = err.response?.status;
+    if (!err.response) {
+      return 'Unable to reach the Campus Pool backend API. Please ensure the backend server is running.';
+    }
+    if (status === 405) {
+      return 'HTTP 405 Method Not Allowed: The request reached a static server or misconfigured endpoint instead of the Campus Pool backend API.';
+    }
+    if (status === 422) {
+      return 'Please check your input fields and try again.';
+    }
+    if (status && status >= 500) {
+      return 'Server error while processing your request. Please try again later.';
+    }
     return err.message || 'Request failed';
   }
   if (err instanceof Error) return err.message;
@@ -50,20 +111,14 @@ export function extractErrorMessage(err: unknown): string {
 }
 
 export const api = {
-  // Campuses & Auth
+  // Campuses, Anonymous Browser Session & Live Counts
   getCampuses: () => apiClient.get<Campus[]>('/campuses').then((r) => r.data),
-  register: (payload: {
-    full_name: string;
-    email: string;
-    phone: string;
-    password: string;
-    campus_id: number;
-    hostel_id?: number | null;
-    room_number?: string;
-    upi_id?: string;
-  }) => apiClient.post<AuthResponse>('/auth/register', payload).then((r) => r.data),
-  login: (payload: { email: string; password: string }) =>
-    apiClient.post<AuthResponse>('/auth/login', payload).then((r) => r.data),
+  initSession: (displayName?: string) =>
+    apiClient
+      .post<Student>('/session/init', displayName ? { display_name: displayName } : {})
+      .then((r) => r.data),
+  getLiveSummary: () =>
+    apiClient.get<LiveOrderingSummary>('/live/summary').then((r) => r.data),
   getMe: () => apiClient.get<Student>('/students/me').then((r) => r.data),
   updateMe: (payload: Partial<Student>) =>
     apiClient.put<Student>('/students/me', payload).then((r) => r.data),
@@ -73,8 +128,13 @@ export const api = {
     apiClient.post<Notification>(`/students/me/notifications/${id}/read`).then((r) => r.data),
 
   // Restaurants & Menus
-  getRestaurants: (params?: { search?: string; veg_only?: boolean; max_distance_km?: number; campus_id?: number }) =>
-    apiClient.get<Restaurant[]>('/restaurants', { params }).then((r) => r.data),
+  getRestaurants: (params?: {
+    search?: string;
+    category?: string;
+    veg_only?: boolean;
+    max_distance_km?: number;
+    campus_id?: number;
+  }) => apiClient.get<Restaurant[]>('/restaurants', { params }).then((r) => r.data),
   getRestaurantDetail: (id: number, campus_id?: number) =>
     apiClient.get<RestaurantDetail>(`/restaurants/${id}`, { params: { campus_id } }).then((r) => r.data),
   searchMenu: (params?: { q?: string; category?: string; veg_only?: boolean; max_price?: number }) =>
@@ -100,12 +160,16 @@ export const api = {
     apiClient.post<PoolDetail>(`/pools/${id}/join`).then((r) => r.data),
   leavePool: (id: number) =>
     apiClient.post<{ message: string; pool_status: string; remaining_participants: number }>(`/pools/${id}/leave`).then((r) => r.data),
+  closePool: (id: number) =>
+    apiClient.post<PoolDetail>(`/pools/${id}/close`).then((r) => r.data),
   dispatchPool: (id: number) =>
     apiClient.post<PoolDetail>(`/pools/${id}/dispatch`).then((r) => r.data),
 
   // Cart, Orders & Savings
   getOrders: () => apiClient.get<Order[]>('/orders').then((r) => r.data),
   getOrderDetail: (id: number) => apiClient.get<Order>(`/orders/${id}`).then((r) => r.data),
+  cancelOrder: (orderId: number) =>
+    apiClient.post<Order>(`/orders/${orderId}/cancel`).then((r) => r.data),
   getMyPoolCart: (poolId: number) =>
     apiClient.get<Order>(`/pools/${poolId}/my-cart`).then((r) => r.data),
   addCartItem: (poolId: number, payload: { menu_item_id: number; quantity: number; special_instructions?: string }) =>
@@ -138,7 +202,7 @@ export const api = {
   askAssistant: (payload: { question: string; budget?: number }) =>
     apiClient.post<AIAssistantResponse>('/ai/assistant', payload).then((r) => r.data),
 
-  // Admin
+  // Operations & Simulator Console (No Authentication Required)
   getAdminOverview: () =>
     apiClient.get<AdminOverview>('/admin/overview').then((r) => r.data),
   adminAdvanceDelivery: (poolId: number, payload?: { target_stage?: number; note?: string }) =>

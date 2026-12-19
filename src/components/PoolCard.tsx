@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, Sparkles, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Pool, PoolPrediction } from '../types';
+import { resolveAssetUrl } from '../services/api';
 import { CountdownBadge } from './CountdownBadge';
 
 export function PoolCard({
@@ -24,7 +25,7 @@ export function PoolCard({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src={pool.restaurant_image}
+              src={resolveAssetUrl(pool.restaurant_image)}
               alt={pool.restaurant_name}
               className="w-14 h-14 rounded-xl object-cover border border-[#E6EFE8]"
             />

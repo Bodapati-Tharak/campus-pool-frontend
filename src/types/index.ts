@@ -21,10 +21,10 @@ export interface Campus {
 
 export interface Student {
   id: number;
+  session_id?: string | null;
+  guest_id?: string | null;
   full_name: string;
-  email: string;
-  phone: string;
-  role: 'student' | 'admin' | string;
+  role: string;
   campus_id: number;
   hostel_id: number | null;
   room_number: string | null;
@@ -32,12 +32,6 @@ export interface Student {
   campus_name: string | null;
   hostel_name: string | null;
   created_at: string;
-}
-
-export interface AuthResponse {
-  access_token: string;
-  token_type: string;
-  student: Student;
 }
 
 export interface MenuItem {
@@ -159,6 +153,11 @@ export interface PoolDetail extends Pool {
   pickup_lng: number;
   delivery: Delivery | null;
   formation_prediction: PoolPrediction | null;
+  combined_items_count: number;
+  combined_food_subtotal: number;
+  combined_delivery_fee: number;
+  combined_platform_fee: number;
+  combined_pool_total: number;
 }
 
 export interface OrderItem {
@@ -336,4 +335,66 @@ export interface AdminOverview {
     pickup_point: string;
     eta_minutes: number;
   }[];
+}
+
+export interface LivePoolMember {
+  student_id: number;
+  student_name: string;
+  hostel_name: string | null;
+  status: string;
+  has_items: boolean;
+  has_paid: boolean;
+  food_subtotal: number;
+  pool_total: number;
+}
+
+export interface LivePool {
+  id: number;
+  code: string;
+  title: string;
+  restaurant_id: number;
+  restaurant_name: string;
+  restaurant_image: string;
+  pickup_point: string;
+  status: string;
+  participant_count: number;
+  min_participants: number;
+  max_capacity: number;
+  spots_left: number;
+  total_items_count: number;
+  solo_delivery_fee: number;
+  current_shared_delivery_fee: number;
+  aggregate_order_value: number;
+  closes_at: string;
+  seconds_remaining: number;
+  members: LivePoolMember[];
+}
+
+export interface LiveOrderSummary {
+  id: number;
+  pool_id: number;
+  pool_code: string;
+  student_id: number;
+  student_name: string;
+  restaurant_name: string;
+  item_count: number;
+  food_subtotal: number;
+  pool_total: number;
+  status: string;
+  updated_at: string;
+}
+
+export interface LiveOrderingSummary {
+  total_students_ordering: number;
+  active_pools_count: number;
+  open_pools_count: number;
+  total_available_slots: number;
+  active_orders_count: number;
+  orders_with_items_count: number;
+  total_food_items_count: number;
+  aggregate_order_value: number;
+  total_food_value: number;
+  pools: LivePool[];
+  individual_orders: LiveOrderSummary[];
+  updated_at: string;
 }

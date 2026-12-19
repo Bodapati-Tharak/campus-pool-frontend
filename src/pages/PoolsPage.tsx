@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Sparkles, X } from 'lucide-react';
+import { Plus, Search, Sparkles, Wifi, X } from 'lucide-react';
 import { PoolCard } from '../components/PoolCard';
-import { useAuth } from '../context/AuthContext';
+import { useUserContext } from '../context/UserContext';
+import { useLiveOrdering } from '../hooks/useLiveOrdering';
 import { api, extractErrorMessage } from '../services/api';
 import type { Campus, Pool, Restaurant } from '../types';
 
 export function PoolsPage() {
-  const { student } = useAuth();
+  const { student } = useUserContext();
   const navigate = useNavigate();
 
   const [pools, setPools] = useState<Pool[]>([]);
@@ -29,8 +30,8 @@ export function PoolsPage() {
   const [windowMins, setWindowMins] = useState(20);
   const [creating, setCreating] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [poolList, restList, campusList] = await Promise.all([
         api.getPools({ status: statusFilter || undefined }),
@@ -43,12 +44,18 @@ export function PoolsPage() {
       if (restList.length > 0 && !restId) setRestId(restList[0].id);
       if (student?.hostel_id) setHostelId(student.hostel_id);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [statusFilter, restId, student?.hostel_id]);
+
+  const { summary, connectionMode } = useLiveOrdering(
+    useCallback(() => {
+      load(true);
+    }, [load])
+  );
 
   useEffect(() => {
-    load();
+    load(false);
   }, [statusFilter]);
 
   const handleJoin = async (poolId: number) => {
@@ -107,8 +114,15 @@ export function PoolsPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B4F2E]">
             Nearby Campus Pools
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Join an open order pool on {student?.campus_name || 'your campus'} or start one for your hostel.
+          <p className="text-sm text-slate-600 mt-1 flex flex-wrap items-center gap-2">
+            <span>
+              Join an open order pool on {student?.campus_name || 'your campus'} or start one for your hostel.
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#DFF3E6] px-2.5 py-0.5 text-[11px] font-bold text-[#0B4F2E]">
+              <Wifi className="w-3 h-3" />
+              {connectionMode === 'websocket' ? 'LIVE' : 'Auto-Sync'}
+              {summary ? ` • ${summary.total_students_ordering} ordering • ${summary.total_available_slots} open slots` : ''}
+            </span>
           </p>
         </div>
 

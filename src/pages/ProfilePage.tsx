@@ -1,17 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Save, User } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Info, MapPin, Save } from 'lucide-react';
+import { useUserContext } from '../context/UserContext';
 import { api, extractErrorMessage } from '../services/api';
 import type { Campus } from '../types';
 
 export function ProfilePage() {
-  const { student, refreshProfile } = useAuth();
+  const { student, integrationMode, refreshProfile } = useUserContext();
   const [campuses, setCampuses] = useState<Campus[]>([]);
-  const [fullName, setFullName] = useState(student?.full_name || '');
-  const [phone, setPhone] = useState(student?.phone || '');
   const [campusId, setCampusId] = useState<number>(student?.campus_id || 1);
   const [hostelId, setHostelId] = useState<number | ''>(student?.hostel_id || '');
-  const [roomNumber, setRoomNumber] = useState(student?.room_number || '');
   const [upiId, setUpiId] = useState(student?.upi_id || '');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -20,6 +17,14 @@ export function ProfilePage() {
   useEffect(() => {
     api.getCampuses().then(setCampuses).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (student) {
+      setCampusId(student.campus_id || 1);
+      setHostelId(student.hostel_id ?? '');
+      setUpiId(student.upi_id || '');
+    }
+  }, [student]);
 
   const selectedCampus = campuses.find((c) => c.id === campusId);
 
@@ -30,15 +35,12 @@ export function ProfilePage() {
     setBusy(true);
     try {
       await api.updateMe({
-        full_name: fullName,
-        phone,
         campus_id: campusId,
         hostel_id: hostelId === '' ? null : Number(hostelId),
-        room_number: roomNumber || null,
         upi_id: upiId || null,
       });
       await refreshProfile();
-      setMsg('Profile updated successfully!');
+      setMsg('Campus & pickup preferences saved!');
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -51,13 +53,30 @@ export function ProfilePage() {
       <div className="bg-white rounded-3xl border border-[#DCE8DF] p-6 sm:p-8 shadow-sm">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-2xl bg-[#DFF3E6] text-[#0B4F2E]">
-            <User className="w-6 h-6" />
+            <MapPin className="w-6 h-6" />
           </div>
           <div>
             <h1 className="font-display text-2xl font-extrabold text-[#0B4F2E]">
-              Student Profile & Hostel Info
+              Campus & Pickup Preferences
             </h1>
-            <p className="text-xs text-slate-500">{student?.email}</p>
+            <p className="text-xs text-slate-500">
+              Delivery drop zone preferences for pool matching. No account, login, email, phone, or name required.
+            </p>
+          </div>
+        </div>
+
+        <div className="mb-6 rounded-2xl bg-[#FFF8F1] border border-[#FCD9B6] p-4 flex gap-3 text-xs text-[#9A3412]">
+          <Info className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-bold">
+              Mode: {integrationMode === 'swiggy_host' ? 'Swiggy Host Context' : 'Hackathon Demo Mode (Standalone)'}
+            </div>
+            <p className="text-[#9A3412]/90">
+              In production inside the Swiggy app, Campus Pool receives your existing authenticated
+              Swiggy customer context through an approved integration interface. This independent
+              hackathon prototype does not connect to Swiggy&apos;s private internal APIs and uses
+              automatic anonymous browser session references to keep carts and bills separate.
+            </p>
           </div>
         </div>
 
@@ -73,29 +92,6 @@ export function ProfilePage() {
         )}
 
         <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Phone</label>
-              <input
-                type="text"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-          </div>
-
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Campus</label>
             <select
@@ -116,41 +112,31 @@ export function ProfilePage() {
             </select>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Hostel</label>
-              <select
-                value={hostelId}
-                onChange={(e) => setHostelId(e.target.value ? Number(e.target.value) : '')}
-                className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm bg-white"
-              >
-                <option value="">Day Scholar / Other</option>
-                {selectedCampus?.hostels.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name} ({h.block_code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Room Number</label>
-              <input
-                type="text"
-                value={roomNumber}
-                onChange={(e) => setRoomNumber(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Preferred Hostel Group</label>
+            <select
+              value={hostelId}
+              onChange={(e) => setHostelId(e.target.value ? Number(e.target.value) : '')}
+              className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm bg-white"
+            >
+              <option value="">All Hostels / Main Gate</option>
+              {selectedCampus?.hostels.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name} ({h.block_code})
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Default Simulated UPI ID
+              Default Simulated UPI Handle (sandbox checkout only)
             </label>
             <input
               type="text"
               value={upiId}
               onChange={(e) => setUpiId(e.target.value)}
+              placeholder="participant01@okaxis"
               className="w-full rounded-xl border border-[#DCE8DF] px-3.5 py-2.5 text-sm"
             />
           </div>
@@ -161,7 +147,7 @@ export function ProfilePage() {
             className="inline-flex items-center gap-2 rounded-xl bg-[#0B4F2E] px-5 py-3 text-sm font-bold text-white hover:bg-[#073820] disabled:opacity-60 cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            {busy ? 'Saving...' : 'Save Profile'}
+            {busy ? 'Saving...' : 'Save Preferences'}
           </button>
         </form>
       </div>

@@ -10,14 +10,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { BillBreakdownCard } from '../components/BillBreakdownCard';
-import { useAuth } from '../context/AuthContext';
+import { useUserContext } from '../context/UserContext';
 import { api, extractErrorMessage } from '../services/api';
 import type { Order, PaymentOut } from '../types';
 
 export function CheckoutPage() {
   const { orderId } = useParams();
   const id = Number(orderId);
-  const { student } = useAuth();
+  const { student } = useUserContext();
   const navigate = useNavigate();
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -196,7 +196,10 @@ export function CheckoutPage() {
 
                 <div className="flex flex-wrap gap-2">
                   {['@okaxis', '@oksbi', '@ybl', '@paytm'].map((handle) => {
-                    const base = (student?.email.split('@')[0] || 'student').replace(/[^a-zA-Z0-9.]/g, '');
+                    const base = (student?.upi_id?.split('@')[0] || 'participant')
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]/g, '')
+                      .slice(0, 14) || 'student';
                     return (
                       <button
                         key={handle}

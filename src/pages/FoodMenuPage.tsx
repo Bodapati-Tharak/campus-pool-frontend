@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Leaf, Search, ShoppingBag, Sparkles } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { api, extractErrorMessage } from '../services/api';
+import { api, extractErrorMessage, resolveAssetUrl } from '../services/api';
 import type { MenuItem } from '../types';
 
 interface SearchEntry {
@@ -13,7 +12,6 @@ interface SearchEntry {
 }
 
 export function FoodMenuPage() {
-  const { student } = useAuth();
   const navigate = useNavigate();
   const [entries, setEntries] = useState<SearchEntry[]>([]);
   const [query, setQuery] = useState('');
@@ -43,10 +41,6 @@ export function FoodMenuPage() {
   }, [query, vegOnly, maxPrice]);
 
   const handleQuickOrder = async (entry: SearchEntry) => {
-    if (!student) {
-      navigate('/auth');
-      return;
-    }
     setBusyId(entry.item.id);
     setError('');
     try {
@@ -145,7 +139,7 @@ export function FoodMenuPage() {
             >
               <div className="flex items-start gap-3">
                 <img
-                  src={e.item.image_url}
+                  src={resolveAssetUrl(e.item.image_url)}
                   alt={e.item.name}
                   className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E6EFE8]"
                 />

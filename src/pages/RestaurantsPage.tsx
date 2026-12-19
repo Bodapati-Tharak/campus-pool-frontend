@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Leaf, MapPin, Search, Star, Users } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { useUserContext } from '../context/UserContext';
+import { api, resolveAssetUrl } from '../services/api';
 import type { Restaurant } from '../types';
 
+const CUISINE_CATEGORIES = [
+  'All',
+  'Bowls',
+  'South Indian',
+  'Biryani',
+  'Pizza',
+  'Momos',
+  'Rolls',
+];
+
 export function RestaurantsPage() {
-  const { student } = useAuth();
+  const { student } = useUserContext();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
   const [vegOnly, setVegOnly] = useState(false);
   const [maxDist, setMaxDist] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -18,6 +29,7 @@ export function RestaurantsPage() {
     try {
       const data = await api.getRestaurants({
         search: search || undefined,
+        category: category !== 'All' ? category : undefined,
         veg_only: vegOnly || undefined,
         max_distance_km: maxDist,
         campus_id: student?.campus_id,
@@ -31,7 +43,7 @@ export function RestaurantsPage() {
   useEffect(() => {
     const t = setTimeout(load, 180);
     return () => clearTimeout(t);
-  }, [search, vegOnly, maxDist, student?.campus_id]);
+  }, [search, category, vegOnly, maxDist, student?.campus_id]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
@@ -81,6 +93,24 @@ export function RestaurantsPage() {
         </div>
       </div>
 
+      {/* Category Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        {CUISINE_CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setCategory(cat)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              category === cat
+                ? 'bg-[#0B4F2E] text-white'
+                : 'bg-white border border-[#DCE8DF] text-slate-700 hover:bg-[#ECF8F0]'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -89,7 +119,7 @@ export function RestaurantsPage() {
         </div>
       ) : restaurants.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#DCE8DF] p-10 text-center text-sm text-slate-600">
-          No sample restaurants match your filters. Try clearing your search or distance filter.
+          No sample restaurants match your filters. Try clearing your search or category filter.
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -102,7 +132,7 @@ export function RestaurantsPage() {
               <div>
                 <div className="relative">
                   <img
-                    src={r.image_url}
+                    src={resolveAssetUrl(r.image_url)}
                     alt={r.name}
                     className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform"
                   />

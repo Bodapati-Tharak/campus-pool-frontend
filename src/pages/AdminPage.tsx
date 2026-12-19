@@ -28,6 +28,7 @@ export function AdminPage() {
       setData(overview);
     } catch (err) {
       setError(extractErrorMessage(err));
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -77,8 +78,15 @@ export function AdminPage() {
 
   if (!data) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-        <p className="text-red-600 font-semibold">{error || 'Administrator access required'}</p>
+      <div className="max-w-3xl mx-auto px-4 py-12 text-center space-y-3">
+        <p className="text-red-600 font-semibold">{error || 'Unable to load operations console.'}</p>
+        <button
+          type="button"
+          onClick={load}
+          className="rounded-xl bg-[#0B4F2E] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -88,22 +96,31 @@ export function AdminPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#16A34A]">
-            <ShieldCheck className="w-4 h-4" /> Protected Administrator Console
+            <ShieldCheck className="w-4 h-4" /> Campus Pool Operations & Simulator
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B4F2E]">
-            Campus Pool Operations & Simulator
+            Live Pool & Delivery Simulator Console
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={handleResetDemo}
-          disabled={resetting}
-          className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-60 cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
-          {resetting ? 'Resetting Demo Data...' : 'Reset Demo Data'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE8DF] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B4F2E] hover:bg-[#ECF8F0] cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            disabled={resetting}
+            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-60 cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
+            {resetting ? 'Resetting Demo Data...' : 'Reset Demo Data'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -131,7 +148,7 @@ export function AdminPage() {
 
         <div className="bg-white rounded-2xl border border-[#DCE8DF] p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Registered Students</span>
+            <span>Active Campus Sessions</span>
             <Users className="w-4 h-4 text-[#0B4F2E]" />
           </div>
           <div className="text-2xl font-extrabold text-[#11241A] mt-2">

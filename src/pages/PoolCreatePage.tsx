@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useUserContext } from '../context/UserContext';
 import { api, extractErrorMessage } from '../services/api';
 import type { Campus, Restaurant } from '../types';
 
 export function PoolCreatePage() {
-  const { student } = useAuth();
+  const { student } = useUserContext();
   const navigate = useNavigate();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [campuses, setCampuses] = useState<Campus[]>([]);

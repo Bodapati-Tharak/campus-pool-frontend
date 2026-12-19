@@ -12,14 +12,14 @@ import {
   Star,
   Users,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { api, extractErrorMessage } from '../services/api';
+import { useUserContext } from '../context/UserContext';
+import { api, extractErrorMessage, resolveAssetUrl } from '../services/api';
 import type { MenuItem, Pool, RestaurantDetail } from '../types';
 
 export function RestaurantDetailPage() {
   const { id } = useParams();
   const restaurantId = Number(id);
-  const { student } = useAuth();
+  const { student } = useUserContext();
   const navigate = useNavigate();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
@@ -38,13 +38,11 @@ export function RestaurantDetailPage() {
     try {
       const rest = await api.getRestaurantDetail(restaurantId, student?.campus_id);
       setRestaurant(rest);
-      if (student) {
-        const pools = await api.getPools({ restaurant_id: restaurantId, status: 'open' });
-        setOpenPools(pools);
-        if (pools.length > 0) {
-          const joined = pools.find((p) => p.is_member);
-          setSelectedPoolId((joined || pools[0]).id);
-        }
+      const pools = await api.getPools({ restaurant_id: restaurantId, status: 'open' });
+      setOpenPools(pools);
+      if (pools.length > 0) {
+        const joined = pools.find((p) => p.is_member);
+        setSelectedPoolId((joined || pools[0]).id);
       }
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -58,10 +56,6 @@ export function RestaurantDetailPage() {
   }, [restaurantId, student?.campus_id]);
 
   const handleAddToPoolCart = async (item: MenuItem) => {
-    if (!student) {
-      navigate('/auth');
-      return;
-    }
     setError('');
     setToast('');
     setAddingItemId(item.id);
@@ -95,10 +89,6 @@ export function RestaurantDetailPage() {
   };
 
   const handleCreateNewPool = async () => {
-    if (!student) {
-      navigate('/auth');
-      return;
-    }
     try {
       const created = await api.createPool({
         restaurant_id: restaurantId,
@@ -159,7 +149,7 @@ export function RestaurantDetailPage() {
       <div className="bg-white rounded-3xl border border-[#DCE8DF] overflow-hidden shadow-sm grid lg:grid-cols-12">
         <div className="lg:col-span-4">
           <img
-            src={restaurant.image_url}
+            src={resolveAssetUrl(restaurant.image_url)}
             alt={restaurant.name}
             className="w-full h-56 lg:h-full object-cover"
           />
@@ -290,7 +280,7 @@ export function RestaurantDetailPage() {
           >
             <div className="flex items-start gap-3.5 min-w-0">
               <img
-                src={item.image_url}
+                src={resolveAssetUrl(item.image_url)}
                 alt={item.name}
                 className="w-20 h-20 rounded-xl object-cover shrink-0 border border-[#E6EFE8]"
               />
