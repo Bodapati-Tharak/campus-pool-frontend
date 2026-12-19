@@ -24,8 +24,33 @@ import type {
   University,
 } from '../types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 const BASE_URL = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+
+export function isAbsoluteApiBase(): boolean {
+  return /^https?:\/\//i.test(API_BASE);
+}
+
+export function isMisconfiguredProductionApi(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  const isStaticPagesHost =
+    host.endsWith('github.io') ||
+    host.endsWith('gitlab.io') ||
+    host.endsWith('pages.dev') ||
+    host.endsWith('netlify.app');
+  if (!isStaticPagesHost) return false;
+  if (!isAbsoluteApiBase()) return true;
+  try {
+    const apiHost = new URL(API_BASE).hostname;
+    return apiHost === host;
+  } catch {
+    return true;
+  }
+}
+
+export const MISCONFIGURED_API_MESSAGE =
+  'Backend API URL is not configured for this public GitHub Pages deployment. Set VITE_API_BASE_URL to your deployed FastAPI backend URL (e.g. https://<your-service>.onrender.com/api/v1) and rebuild.';
 
 export const SESSION_ID_STORAGE_KEY = 'campus_pool_session_id';
 export const SESSION_STUDENT_STORAGE_KEY = 'campus_pool_session_state';
@@ -44,13 +69,13 @@ export function buildAppUrl(routePath: string): string {
   return `${window.location.origin}${BASE_URL}${cleanRoute}`;
 }
 
-function generateUniqueSessionId(): string {
+export function generateUniqueSessionId(prefix = 'sess'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `sess_${crypto.randomUUID().replace(/-/g, '')}`;
+    return `${prefix}_${crypto.randomUUID().replace(/-/g, '')}`;
   }
   const rand = Math.random().toString(36).slice(2, 12);
   const ts = Date.now().toString(36);
-  return `sess_${ts}${rand}`;
+  return `${prefix}_${ts}${rand}`;
 }
 
 export function getOrCreateSessionId(): string {
@@ -89,6 +114,9 @@ apiClient.interceptors.request.use((config) => {
 });
 
 export function extractErrorMessage(err: unknown): string {
+  if (isMisconfiguredProductionApi()) {
+    return MISCONFIGURED_API_MESSAGE;
+  }
   if (axios.isAxiosError(err)) {
     const detail = err.response?.data?.detail;
     if (typeof detail === 'string' && detail.trim()) return detail;
@@ -96,7 +124,10 @@ export function extractErrorMessage(err: unknown): string {
 
     const status = err.response?.status;
     if (!err.response) {
-      return 'Unable to reach the Campus Pool backend API. Please ensure the backend server is running.';
+      return `Unable to reach the Campus Pool backend API at ${API_BASE}. Please ensure the backend server is running and CORS allows ${window.location.origin}.`;
+    }
+    if (status === 404) {
+      return `HTTP 404 Not Found from ${err.config?.url || API_BASE}. Check that the backend API is deployed and VITE_API_BASE_URL points to it.`;
     }
     if (status === 405) {
       return 'HTTP 405 Method Not Allowed: The request reached a static server or misconfigured endpoint instead of the Campus Pool backend API.';
@@ -111,6 +142,70 @@ export function extractErrorMessage(err: unknown): string {
   }
   if (err instanceof Error) return err.message;
   return 'Something went wrong';
+}
+
+export function createSessionApi(sessionId: string) {
+  const client = axios.create({
+    baseURL: API_BASE,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Session-ID': sessionId,
+    },
+  });
+
+  return {
+    initSession: (displayName?: string) =>
+      client
+        .post<Student>('/session/init', displayName ? { display_name: displayName } : {})
+        .then((r) => r.data),
+    getMe: () => client.get<Student>('/students/me').then((r) => r.data),
+    updateMe: (payload: Partial<Student>) =>
+      client.put<Student>('/students/me', payload).then((r) => r.data),
+    getOrders: () => client.get<Order[]>('/orders').then((r) => r.data),
+    getPoolSuggestions: () =>
+      client.get<PoolSuggestion[]>('/pool-suggestions').then((r) => r.data),
+    acceptPoolSuggestion: (suggestionId: number) =>
+      client
+        .post<PoolSuggestionActionResponse>(`/pool-suggestions/${suggestionId}/accept`)
+        .then((r) => r.data),
+    declinePoolSuggestion: (suggestionId: number) =>
+      client
+        .post<PoolSuggestionActionResponse>(`/pool-suggestions/${suggestionId}/decline`)
+        .then((r) => r.data),
+    createPool: (payload: {
+      restaurant_id: number;
+      title?: string;
+      hostel_id?: number | null;
+      pickup_point?: string;
+      min_participants?: number;
+      max_capacity?: number;
+      window_minutes?: number;
+    }) => client.post<PoolDetail>('/pools', payload).then((r) => r.data),
+    getPoolByCode: (code: string) =>
+      client.get<PoolDetail>(`/pools/by-code/${encodeURIComponent(code)}`).then((r) => r.data),
+    joinPool: (id: number) => client.post<PoolDetail>(`/pools/${id}/join`).then((r) => r.data),
+    getMyPoolCart: (poolId: number) =>
+      client.get<Order>(`/pools/${poolId}/my-cart`).then((r) => r.data),
+    addCartItem: (
+      poolId: number,
+      payload: { menu_item_id: number; quantity: number; special_instructions?: string }
+    ) => client.post<Order>(`/pools/${poolId}/my-cart/items`, payload).then((r) => r.data),
+    addSoloCartItem: (payload: {
+      restaurant_id: number;
+      menu_item_id: number;
+      quantity: number;
+      special_instructions?: string;
+    }) => client.post<Order>('/orders/solo/items', payload).then((r) => r.data),
+    checkoutSoloOrder: (
+      orderId: number,
+      payload: { upi_id: string; simulate_failure?: boolean }
+    ) => client.post<Order>(`/orders/${orderId}/checkout-solo`, payload).then((r) => r.data),
+    payOrder: (payload: { order_id: number; upi_id: string; simulate_failure?: boolean }) =>
+      client.post<PaymentOut>('/payments', payload).then((r) => r.data),
+    getMyOrderOTP: (orderId: number) =>
+      client.get<OTPInfo>(`/pickup/otp/${orderId}`).then((r) => r.data),
+    getNotifications: () => client.get<Notification[]>('/notifications').then((r) => r.data),
+  };
 }
 
 export const api = {

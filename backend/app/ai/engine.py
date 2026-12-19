@@ -473,7 +473,7 @@ async def answer_assistant_query(
                     f"• **{p.restaurant_name}** — Pool `{p.code}` ({p.participant_count}/{p.max_capacity} joined, {p.seconds_remaining // 60}m left, pickup at {p.pickup_point})."
                 )
         else:
-            lines.append("There are currently no open pools on your campus, though all 6 partner restaurants are available to start a new pool.")
+            lines.append("There are currently no open pools on your campus, though all 10 demo restaurants are available to start a new pool.")
     else:
         suggested_items = food_recs[:3]
         lines.append("Here is a live Campus Pool summary for your campus:")

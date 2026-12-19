@@ -485,11 +485,26 @@ def seed_database(db: Session, force_reset: bool = False) -> dict:
         clear_all_data(db)
     else:
         existing_unis = db.query(University).count()
+        existing_campuses = db.query(Campus).count()
+        existing_hostels = db.query(Hostel).count()
         existing_rests = db.query(Restaurant).count()
-        if existing_unis >= 8 and existing_rests >= 10:
+        existing_items = db.query(MenuItem).count()
+        if (
+            existing_unis >= 8
+            and existing_campuses >= 8
+            and existing_hostels >= 24
+            and existing_rests >= 10
+            and existing_items >= 80
+        ):
             return {"seeded": False, "message": "Database already contains complete demo data."}
         # Upgrade older partial seed data cleanly
-        if existing_unis < 8 or existing_rests < 10:
+        if (
+            existing_unis < 8
+            or existing_campuses < 8
+            or existing_hostels < 24
+            or existing_rests < 10
+            or existing_items < 80
+        ):
             clear_all_data(db)
 
     # 1. Seed 8 Demo Universities, Campuses & Hostels
@@ -721,6 +736,25 @@ def seed_database(db: Session, force_reset: bool = False) -> dict:
                         expires_at=now + timedelta(minutes=180),
                     )
                 )
+                db.add(
+                    Notification(
+                        student_id=student.id,
+                        title=f"Pool {code} payment confirmed",
+                        message=f"Simulated UPI payment of ₹{order.pool_total:.0f} succeeded for {rest.name}. You saved ₹{order.savings_amount:.0f} on delivery!",
+                        type="payment",
+                        is_read=False,
+                    )
+                )
+            else:
+                db.add(
+                    Notification(
+                        student_id=student.id,
+                        title=f"Joined Pool {code} ({rest.name})",
+                        message=f"You are part of {title}. Pickup point: {campus.pickup_point_name}.",
+                        type="pool",
+                        is_read=False,
+                    )
+                )
 
         if delivery_stage is not None:
             st_num, st_code, st_label, eta = DELIVERY_STAGES[delivery_stage - 1]
@@ -876,5 +910,10 @@ def seed_database(db: Session, force_reset: bool = False) -> dict:
     db.commit()
     return {
         "seeded": True,
-        "message": f"Seeded {len(universities)} demo universities, {len(rest_map)} demo restaurants, and {sum(len(v) for v in menu_map.values())} menu items.",
+        "universities": len(universities),
+        "campuses": len(campuses),
+        "hostels": sum(len(v) for v in hostels_by_campus.values()),
+        "restaurants": len(rest_map),
+        "menu_items": sum(len(v) for v in menu_map.values()),
+        "message": f"Seeded {len(universities)} demo universities, {len(campuses)} campuses, {sum(len(v) for v in hostels_by_campus.values())} hostels, {len(rest_map)} demo restaurants, and {sum(len(v) for v in menu_map.values())} menu items.",
     }

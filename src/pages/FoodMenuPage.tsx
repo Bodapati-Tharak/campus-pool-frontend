@@ -23,6 +23,7 @@ export function FoodMenuPage() {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await api.searchMenu({
         q: query || undefined,
@@ -30,6 +31,9 @@ export function FoodMenuPage() {
         max_price: maxPrice,
       });
       setEntries(data);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+      setEntries([]);
     } finally {
       setLoading(false);
     }

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { useUserContext } from '../context/UserContext';
-import { api } from '../services/api';
+import { MISCONFIGURED_API_MESSAGE, api, isMisconfiguredProductionApi } from '../services/api';
 import type { Notification } from '../types';
 
 export function AppLayout() {
@@ -178,8 +178,8 @@ export function AppLayout() {
             </Link>
 
             <Link
-              to="/admin"
-              title="Live Delivery & Operations Simulator"
+              to="/simulator"
+              title="Live Hackathon Simulator Console"
               className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-[#DCE8DF] px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-[#0B4F2E] hover:bg-[#F7F9F7]"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -188,6 +188,16 @@ export function AppLayout() {
           </div>
         </div>
       </header>
+
+      {/* Configuration warning if static deployment lacks VITE_API_BASE_URL */}
+      {isMisconfiguredProductionApi() && (
+        <div
+          role="alert"
+          className="bg-amber-50 border-b border-amber-300 px-4 py-2.5 text-center text-xs font-semibold text-amber-900"
+        >
+          {MISCONFIGURED_API_MESSAGE}
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1 pb-20 lg:pb-10">

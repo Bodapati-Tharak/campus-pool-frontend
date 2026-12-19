@@ -21,6 +21,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { RestaurantDetailPage } from './pages/RestaurantDetailPage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 import { SavingsPage } from './pages/SavingsPage';
+import { SimulatorPage } from './pages/SimulatorPage';
 import { UniversitiesPage } from './pages/UniversitiesPage';
 
 export function App() {
@@ -50,6 +51,7 @@ export function App() {
             <Route path="/savings" element={<SavingsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
+            <Route path="/simulator" element={<SimulatorPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>

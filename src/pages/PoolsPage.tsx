@@ -31,7 +31,10 @@ export function PoolsPage() {
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const [poolList, restList, campusList] = await Promise.all([
         api.getPools({ status: statusFilter || undefined }),
@@ -41,8 +44,12 @@ export function PoolsPage() {
       setPools(poolList);
       setRestaurants(restList);
       setCampuses(campusList);
-      if (restList.length > 0 && !restId) setRestId(restList[0].id);
+      if (restList.length > 0 && !restList.some((r) => r.id === restId)) {
+        setRestId(restList[0].id);
+      }
       if (student?.hostel_id) setHostelId(student.hostel_id);
+    } catch (err) {
+      if (!silent) setError(extractErrorMessage(err));
     } finally {
       if (!silent) setLoading(false);
     }

@@ -94,10 +94,24 @@ app.add_middleware(
 @app.get("/health", tags=["Health"])
 def health_check():
     db_ok = False
+    counts = {}
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
             db_ok = True
+        db = SessionLocal()
+        try:
+            from app.models.entities import Campus, Hostel, MenuItem, Pool, Restaurant, University
+            counts = {
+                "universities": db.query(University).count(),
+                "campuses": db.query(Campus).count(),
+                "hostels": db.query(Hostel).count(),
+                "restaurants": db.query(Restaurant).count(),
+                "menu_items": db.query(MenuItem).count(),
+                "pools": db.query(Pool).count(),
+            }
+        finally:
+            db.close()
     except Exception as exc:
         logger.error("Health check DB error: %s", exc)
 
@@ -112,6 +126,7 @@ def health_check():
         "auth_required": False,
         "ai_provider_configured": ai_key_present,
         "ai_provider_mode": settings.AI_PROVIDER if ai_key_present else "local_rule_based",
+        "counts": counts,
     }
 
 

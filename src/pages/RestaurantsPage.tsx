@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Leaf, MapPin, Search, Star, Users } from 'lucide-react';
 import { useUserContext } from '../context/UserContext';
-import { api, resolveAssetUrl } from '../services/api';
+import { api, extractErrorMessage, resolveAssetUrl } from '../services/api';
 import type { Restaurant } from '../types';
 
 const CUISINE_CATEGORIES = [
   'All',
-  'Bowls',
-  'South Indian',
-  'Biryani',
   'Pizza',
+  'Burgers',
+  'Biryani',
+  'South Indian',
   'Momos',
-  'Rolls',
+  'Bowls',
+  'North Indian',
+  'Beverages',
+  'Wraps',
 ];
 
 export function RestaurantsPage() {
@@ -23,9 +26,11 @@ export function RestaurantsPage() {
   const [vegOnly, setVegOnly] = useState(false);
   const [maxDist, setMaxDist] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await api.getRestaurants({
         search: search || undefined,
@@ -35,6 +40,9 @@ export function RestaurantsPage() {
         campus_id: student?.campus_id,
       });
       setRestaurants(data);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+      setRestaurants([]);
     } finally {
       setLoading(false);
     }
@@ -117,9 +125,33 @@ export function RestaurantsPage() {
             <div key={i} className="h-72 rounded-2xl bg-white border border-[#DCE8DF] animate-pulse" />
           ))}
         </div>
+      ) : error ? (
+        <div className="bg-red-50 rounded-2xl border border-red-200 p-8 text-center space-y-3">
+          <p className="text-sm font-bold text-red-700">Failed to load demo restaurants</p>
+          <p className="text-xs text-red-600 max-w-xl mx-auto">{error}</p>
+          <button
+            type="button"
+            onClick={load}
+            className="rounded-xl bg-[#0B4F2E] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
       ) : restaurants.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#DCE8DF] p-10 text-center text-sm text-slate-600">
-          No sample restaurants match your filters. Try clearing your search or category filter.
+        <div className="bg-white rounded-2xl border border-[#DCE8DF] p-10 text-center space-y-3 text-sm text-slate-600">
+          <p>No sample restaurants match your current filters.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setCategory('All');
+              setVegOnly(false);
+              setMaxDist(undefined);
+            }}
+            className="rounded-xl bg-[#0B4F2E] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+          >
+            Clear Filters &amp; Show All Restaurants
+          </button>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -152,8 +184,12 @@ export function RestaurantsPage() {
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-display font-bold text-lg text-[#11241A]">{r.name}</h2>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#DFF3E6] px-2 py-0.5 text-xs font-extrabold text-[#0B4F2E] shrink-0">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#DFF3E6] px-2 py-0.5 text-xs font-extrabold text-[#0B4F2E] shrink-0"
+                      title="Demo rating"
+                    >
                       <Star className="w-3.5 h-3.5 fill-current" /> {r.rating}
+                      <span className="text-[9px] font-semibold text-[#3B6B52]">DEMO</span>
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-[#3B6B52] mt-0.5">{r.cuisine_type}</p>

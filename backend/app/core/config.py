@@ -63,8 +63,10 @@ class Settings(BaseSettings):
             raw = v.strip()
             if raw.startswith("["):
                 import json
-                return json.loads(raw)
-            return [item.strip() for item in raw.split(",") if item.strip()]
+                return [str(item).strip().rstrip("/") for item in json.loads(raw) if str(item).strip()]
+            return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+        if isinstance(v, list):
+            return [str(item).strip().rstrip("/") for item in v if str(item).strip()]
         return v
 
     model_config = SettingsConfigDict(

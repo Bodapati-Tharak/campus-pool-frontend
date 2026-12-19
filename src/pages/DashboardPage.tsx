@@ -73,8 +73,8 @@ export function DashboardPage() {
       setOrders(orderData);
       setSavings(savData);
       setSuggestions(suggData);
-    } catch {
-      // ignore transient errors
+    } catch (err) {
+      setActionError(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }

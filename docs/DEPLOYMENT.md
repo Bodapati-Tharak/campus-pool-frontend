@@ -49,13 +49,25 @@ docker compose up --build
 
 ---
 
-## 5. Cloud Deployment Steps
+## 5. Cloud Deployment Steps (GitHub Pages + Render + Neon)
 
-1. **Push this repository to GitHub.**
-2. **Database (Neon):** Create a free project on [neon.tech](https://neon.tech) and copy the `postgresql://...` connection string.
-3. **Backend (Render):** Connect your GitHub repo on [render.com](https://render.com) using `render.yaml`, set `DATABASE_URL` to your Neon connection string, and set `CORS_ORIGINS` to your frontend URL.
-4. **Frontend (Vercel / Cloudflare Pages):** Connect the `frontend/` directory on Vercel (using `frontend/vercel.json`) or Cloudflare Pages, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1`, and deploy.
-5. **Backups & Monitoring:** Enable Neon point-in-time/branch snapshots, monitor `/health` (`database_connected`, `ai_provider_mode`), and verify `X-Request-ID` logs in Render.
+1. **Push this repository to GitHub:** `https://github.com/Bodapati-Tharak/campus-pool-frontend` (branch `main`).
+2. **Database (Neon — Persistent Free PostgreSQL):**
+   - Create a free project on [neon.tech](https://neon.tech) (no credit card required, does not expire after 30 days).
+   - Copy the pooled/direct `postgresql://...` connection string.
+3. **Backend (Render — Free FastAPI Web Service):**
+   - Open the Render Blueprint deploy URL:
+     `https://render.com/deploy?repo=https://github.com/Bodapati-Tharak/campus-pool-frontend`
+   - Authorize Render to access `Bodapati-Tharak/campus-pool-frontend`.
+   - When prompted for `DATABASE_URL`, paste your Neon `postgresql://...` connection string (the backend auto-normalizes `postgres://` and `postgresql://` to `postgresql+psycopg://`).
+   - Confirm `CORS_ORIGINS` is set to `https://bodapati-tharak.github.io,http://localhost:5173,http://127.0.0.1:5173`.
+   - Leave `AI_API_KEY` blank to run the local rule-based AI assistant (or add a free Groq/Gemini/OpenRouter key).
+   - Click **Apply** and wait for `https://<your-render-service>.onrender.com/health` to return `"status": "ok"` with `"counts": {"universities": 8, "campuses": 8, "hostels": 24, "restaurants": 10, "menu_items": 80}`.
+4. **Frontend (GitHub Pages Rebuild with Backend URL):**
+   - Build with `VITE_BASE_PATH="/campus-pool-frontend/" VITE_API_BASE_URL="https://<your-render-service>.onrender.com/api/v1" npm run build`
+   - Publish `dist/` (including `.nojekyll`, `index.html`, `404.html`, `assets/`, `images/`) to the `gh-pages` branch.
+   - Do **not** leave `VITE_API_BASE_URL` as `/api/v1` in production — GitHub Pages cannot host FastAPI or PostgreSQL.
+5. **Backups & Monitoring:** Enable Neon point-in-time/branch snapshots, monitor `/health` (`database_connected`, `ai_provider_mode`, `counts`), and verify `X-Request-ID` logs in Render.
 
 ---
 

@@ -26,7 +26,7 @@ export function PoolCreatePage() {
         setCampuses(camps);
         if (rests.length > 0) setRestId(rests[0].id);
       })
-      .catch(() => {});
+      .catch((err) => setError(extractErrorMessage(err)));
   }, []);
 
   const myCampus = campuses.find((c) => c.id === student?.campus_id);

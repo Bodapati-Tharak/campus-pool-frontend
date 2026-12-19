@@ -17,6 +17,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -59,6 +60,7 @@ export function AdminPage() {
     setMsg('');
     try {
       await api.adminResetDemo();
+      setConfirmReset(false);
       setMsg('Demonstration data reset cleanly to initial seeded state.');
       await load();
     } catch (err) {
@@ -111,15 +113,35 @@ export function AdminPage() {
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            disabled={resetting}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-60 cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
-            {resetting ? 'Resetting Demo Data...' : 'Reset Demo Data'}
-          </button>
+          {!confirmReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Reset Demo Data
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2">
+              <span className="text-xs font-bold text-red-800">Confirm reset?</span>
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                disabled={resetting}
+                className="rounded-lg bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {resetting ? 'Resetting...' : 'Yes, Reset'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

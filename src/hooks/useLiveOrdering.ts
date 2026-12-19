@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, getLiveWebSocketUrl } from '../services/api';
+import {
+  MISCONFIGURED_API_MESSAGE,
+  api,
+  getLiveWebSocketUrl,
+  isMisconfiguredProductionApi,
+} from '../services/api';
 import type { LiveOrderingSummary } from '../types';
 
 export type LiveConnectionMode = 'websocket' | 'polling';
@@ -13,6 +18,10 @@ export function useLiveOrdering(onLiveEvent?: (reason: string, summary: LiveOrde
   onEventRef.current = onLiveEvent;
 
   const fetchSummary = useCallback(async (triggerCallback = false) => {
+    if (isMisconfiguredProductionApi()) {
+      setError(MISCONFIGURED_API_MESSAGE);
+      return;
+    }
     try {
       const data = await api.getLiveSummary();
       setSummary(data);
@@ -27,6 +36,10 @@ export function useLiveOrdering(onLiveEvent?: (reason: string, summary: LiveOrde
   }, []);
 
   useEffect(() => {
+    if (isMisconfiguredProductionApi()) {
+      setError(MISCONFIGURED_API_MESSAGE);
+      return;
+    }
     let disposed = false;
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;
